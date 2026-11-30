@@ -32,6 +32,13 @@ enum Main {
     /// Prints one reading of every power channel and exits. Lets the SMC
     /// layer be verified from the command line: `WattBar --probe`
     private static func probe() async {
+        print("battery level:", SystemBatteryMenu.chargePercent().map { "\($0)%" } ?? "unavailable")
+        print("energy mode:", SystemBatteryMenu.energyMode()?.label ?? "unavailable")
+        if let names = SystemBatteryMenu.significantApps() {
+            print("apps using significant energy:", names.isEmpty ? "none" : names.joined(separator: ", "))
+        } else {
+            print("apps using significant energy: unavailable")
+        }
         guard let smc = SMC() else {
             print("error: could not open AppleSMC connection")
             exit(1)

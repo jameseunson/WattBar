@@ -16,6 +16,8 @@ final class PowerMonitor {
     private static let intervalKey = "updateInterval"
     private static let decimalsKey = "showsMenuBarDecimals"
     private static let chargingKey = "includesChargingPower"
+    private static let meterKey = "showsBatteryMeter"
+    private static let percentageKey = "showsBatteryPercentage"
     static let intervalOptions: [TimeInterval] = [1, 5, 10, 30, 60]
 
     /// At intervals this long, waiting a whole one after opening the panel for
@@ -25,6 +27,7 @@ final class PowerMonitor {
 
     private(set) var systemWatts: Double?
     private(set) var chargeWatts: Double = 0
+    private(set) var batteryPercent: Int?
     private(set) var averageWatts: Double?
     private(set) var peakWatts: Double?
     private(set) var thermalState: ProcessInfo.ThermalState = .nominal
@@ -54,6 +57,14 @@ final class PowerMonitor {
         didSet {
             UserDefaults.standard.set(showsMenuBarDecimals, forKey: Self.decimalsKey)
         }
+    }
+
+    var showsBatteryMeter: Bool {
+        didSet { UserDefaults.standard.set(showsBatteryMeter, forKey: Self.meterKey) }
+    }
+
+    var showsBatteryPercentage: Bool {
+        didSet { UserDefaults.standard.set(showsBatteryPercentage, forKey: Self.percentageKey) }
     }
 
     /// Adds the battery's charge inflow to the headline and menu bar figure.
@@ -96,6 +107,8 @@ final class PowerMonitor {
         let stored = UserDefaults.standard.double(forKey: Self.intervalKey)
         updateInterval = Self.intervalOptions.contains(stored) ? stored : 1
         showsMenuBarDecimals = UserDefaults.standard.bool(forKey: Self.decimalsKey)
+        showsBatteryMeter = UserDefaults.standard.bool(forKey: Self.meterKey)
+        showsBatteryPercentage = UserDefaults.standard.object(forKey: Self.percentageKey) as? Bool ?? true
         includesChargingPower = UserDefaults.standard.bool(forKey: Self.chargingKey)
         start()
     }
@@ -181,6 +194,7 @@ final class PowerMonitor {
     private func apply(_ snapshot: PowerSnapshot) {
         systemWatts = snapshot.systemWatts
         chargeWatts = snapshot.chargeWatts
+        batteryPercent = snapshot.batteryPercent
         isAvailable = snapshot.isAvailable
         sources = snapshot.sources
         thermalState = ProcessInfo.processInfo.thermalState

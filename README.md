@@ -14,6 +14,9 @@ WattBar exists mainly because iStat Menus can no longer read power sensors on M5
 
 ## Features
 
+- **Optional battery meter** immediately after watts: a green, amber (20% or less), or red (10% or less) charge gauge. Enable **Show Battery Meter** in WattBar and toggle **Percentage Inside Battery** for digits inside the same icon. Macs without an internal battery show just watts.
+- **Apps Using Significant Energy** below the graph uses the recent macOS battery-menu report; the separate per-app watts are WattBar's estimates. **Energy Mode** shows Automatic, Low Power, or High Power for the current power source.
+
 - **Live system power** in the menu bar (e.g. `22W`, or `22.5W` with decimals on), updating at a configurable interval (1s / 5s / 10s / 30s / 60s); optionally includes battery charging power in the total
 - **Component breakdown**: CPU, GPU, Neural Engine, Memory, Display, Media Engine, and Fabric & I/O power, with CPU/GPU die temperatures, plus a "Rest of System" residual (display backlight, SSD, radios, conversion losses)
 - **Per-app power estimates**: the activity-driven share of system power (CPU, memory, fabric, and load-dependent overhead) distributed across apps by their share of machine-wide CPU time, including short-lived child processes like compilers, which roll up into their parent app. Apps plus "System & Other" add up to the system total.
@@ -37,7 +40,7 @@ Tools built on `powermetrics` need root. WattBar reads the same underlying data 
 
 - Apple Silicon Mac
 - macOS 15+
-- Xcode command line tools
+- Xcode command line tools (use full Xcode if the selected toolchain lacks the SwiftUI macros)
 
 ## Install
 
@@ -46,7 +49,7 @@ Download the zip from the [latest release](https://github.com/jameseunson/WattBa
 ## Build from source
 
 ```sh
-./build.sh
+./build.sh  # with full Xcode: DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./build.sh
 open WattBar.app
 ```
 

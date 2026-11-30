@@ -15,6 +15,7 @@ struct PowerSnapshot: Sendable {
     /// Power flowing into the battery; zero unless charging. Not part of
     /// `systemWatts`, which is what the machine itself consumes.
     let chargeWatts: Double
+    let batteryPercent: Int?
     let sources: [PowerReading]
     /// nil when the energy counters had no interval to average over yet, in
     /// which case the caller keeps its previous breakdown.
@@ -165,6 +166,7 @@ actor SensorSampler {
             intervalSystemWatts: intervalSystemWatts,
             isAvailable: systemWatts != nil,
             chargeWatts: chargeWatts,
+            batteryPercent: SystemBatteryMenu.chargePercent(),
             sources: sources(from: readings, chargeWatts: chargeWatts),
             components: components,
             apps: apps
