@@ -68,14 +68,19 @@ struct PowerPanelView: View {
             Toggle("Decimals in Menu Bar", isOn: $monitor.showsMenuBarDecimals)
             Toggle("Show Battery Meter", isOn: $monitor.showsBatteryMeter)
             if monitor.showsBatteryMeter {
-                Picker("Battery Position", selection: $monitor.batteryOnLeft) {
-                    Text("Left").tag(true)
-                    Text("Right").tag(false)
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle("Compact View", isOn: $monitor.usesCompactView)
+                        .help("Show watts inside the colored battery meter.")
+                    if !monitor.usesCompactView {
+                        Picker("Battery Position", selection: $monitor.batteryOnLeft) {
+                            Text("Left").tag(true)
+                            Text("Right").tag(false)
+                        }
+                        .pickerStyle(.segmented)
+                        Toggle("Percentage Inside Battery", isOn: $monitor.showsBatteryPercentage)
+                    }
                 }
-                .pickerStyle(.segmented)
                 .padding(.leading, 16)
-                Toggle("Percentage Inside Battery", isOn: $monitor.showsBatteryPercentage)
-                    .padding(.leading, 16)
             }
             Toggle("Include Charging Power", isOn: $monitor.includesChargingPower)
                 .help("Adds the power flowing into the battery to the total, so it shows what the Mac is pulling rather than what it consumes.")

@@ -15,8 +15,7 @@ final class StatusItemController: NSObject, NSApplicationDelegate, NSPopoverDele
     private let monitor = PowerMonitor()
     private var item: NSStatusItem?
     private let popover = NSPopover()
-    private var drawnPercent: Int?
-    private var drawnDigits = false
+    private var drawnMeter: BatteryMeterImage?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -37,17 +36,20 @@ final class StatusItemController: NSObject, NSApplicationDelegate, NSPopoverDele
         withObservationTracking {
             let watts = monitor.menuBarText
             let percent = monitor.showsBatteryMeter ? monitor.batteryPercent : nil
-            let digits = monitor.showsBatteryPercentage
+            let compact = percent != nil && monitor.usesCompactView
             let batteryOnLeft = monitor.batteryOnLeft
-            button.title = watts
-            if percent != drawnPercent || digits != drawnDigits {
-                button.image = percent.map { BatteryMeterImage.make(percent: $0, showsPercentage: digits) }
-                drawnPercent = percent
-                drawnDigits = digits
+            let meter = percent.map { level in
+                let text = compact ? watts : (monitor.showsBatteryPercentage ? "\(level)%" : nil)
+                return BatteryMeterImage(percent: level, text: text)
             }
-            button.imagePosition = batteryOnLeft ? .imageLeft : .imageRight
+            button.title = compact ? "" : watts
+            if meter != drawnMeter {
+                button.image = meter?.makeImage()
+                drawnMeter = meter
+            }
+            button.imagePosition = compact ? .imageOnly : (batteryOnLeft ? .imageLeft : .imageRight)
             let label = percent.map {
-                batteryOnLeft ? "battery \($0)%, \(watts)" : "\(watts), battery \($0)%"
+                batteryOnLeft && !compact ? "battery \($0)%, \(watts)" : "\(watts), battery \($0)%"
             } ?? watts
             button.setAccessibilityLabel("WattBar, \(label)")
             button.toolTip = label

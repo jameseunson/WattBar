@@ -17,6 +17,7 @@ final class PowerMonitor {
     private static let decimalsKey = "showsMenuBarDecimals"
     private static let chargingKey = "includesChargingPower"
     private static let meterKey = "showsBatteryMeter"
+    private static let compactViewKey = "usesCompactView"
     private static let batteryOnLeftKey = "batteryOnLeft"
     private static let percentageKey = "showsBatteryPercentage"
     static let intervalOptions: [TimeInterval] = [1, 5, 10, 30, 60]
@@ -62,6 +63,10 @@ final class PowerMonitor {
 
     var showsBatteryMeter: Bool {
         didSet { UserDefaults.standard.set(showsBatteryMeter, forKey: Self.meterKey) }
+    }
+
+    var usesCompactView: Bool {
+        didSet { UserDefaults.standard.set(usesCompactView, forKey: Self.compactViewKey) }
     }
 
     var showsBatteryPercentage: Bool {
@@ -113,6 +118,7 @@ final class PowerMonitor {
         updateInterval = Self.intervalOptions.contains(stored) ? stored : 1
         showsMenuBarDecimals = UserDefaults.standard.bool(forKey: Self.decimalsKey)
         showsBatteryMeter = UserDefaults.standard.bool(forKey: Self.meterKey)
+        usesCompactView = UserDefaults.standard.bool(forKey: Self.compactViewKey)
         batteryOnLeft = UserDefaults.standard.bool(forKey: Self.batteryOnLeftKey)
         showsBatteryPercentage = UserDefaults.standard.object(forKey: Self.percentageKey) as? Bool ?? true
         includesChargingPower = UserDefaults.standard.bool(forKey: Self.chargingKey)

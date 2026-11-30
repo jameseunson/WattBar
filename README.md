@@ -14,7 +14,7 @@ WattBar exists mainly because iStat Menus can no longer read power sensors on M5
 
 ## Features
 
-- **Optional battery meter** beside watts: a green, amber (20% or less), or red (10% or less) charge gauge. Enable **Show Battery Meter**, choose **Left** or **Right** (default) under **Battery Position**, and toggle **Percentage Inside Battery** for digits inside the icon. Macs without an internal battery show just watts.
+- **Optional battery meter**: enable **Show Battery Meter** for a green, amber (20% or less), or red (10% or less) charge gauge. **Compact View** shows watts inside the gauge instead of a percentage or separate watt label. With Compact View off, choose **Left** or **Right** (default) under **Battery Position** and optionally show **Percentage Inside Battery**. Macs without an internal battery show just watts.
 - **Apps Using Significant Energy** below the graph uses the recent macOS battery-menu report; the separate per-app watts are WattBar's estimates. **Energy Mode** shows Automatic, Low Power, or High Power for the current power source.
 
 - **Live system power** in the menu bar (e.g. `22W`, or `22.5W` with decimals on), updating at a configurable interval (1s / 5s / 10s / 30s / 60s); optionally includes battery charging power in the total
