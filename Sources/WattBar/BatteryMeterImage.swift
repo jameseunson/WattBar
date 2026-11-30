@@ -1,6 +1,10 @@
 import AppKit
 
 enum BatteryMeterImage {
+    private static let sage = NSColor(srgbRed: 0.51, green: 0.63, blue: 0.53, alpha: 1)
+    private static let amber = NSColor(srgbRed: 0.72, green: 0.61, blue: 0.42, alpha: 1)
+    private static let dustyRed = NSColor(srgbRed: 0.73, green: 0.50, blue: 0.48, alpha: 1)
+
     /// Draw the digits twice, clipped to the filled and empty parts, so even
     /// a boundary through the middle of a digit keeps both halves legible.
     static func make(percent: Int, showsPercentage: Bool) -> NSImage {
@@ -28,7 +32,7 @@ enum BatteryMeterImage {
             shell.addClip()
             NSBezierPath(rect: NSRect(x: body.minX, y: body.minY,
                                       width: body.width * CGFloat(percent) / 100, height: body.height)).addClip()
-            let color: NSColor = percent <= 10 ? .systemRed : percent <= 20 ? .systemYellow : .systemGreen
+            let color = percent <= 10 ? dustyRed : percent <= 20 ? amber : sage
             color.setFill()
             shell.fill()
             digits(.black)
