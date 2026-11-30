@@ -68,6 +68,12 @@ struct PowerPanelView: View {
             Toggle("Decimals in Menu Bar", isOn: $monitor.showsMenuBarDecimals)
             Toggle("Show Battery Meter", isOn: $monitor.showsBatteryMeter)
             if monitor.showsBatteryMeter {
+                Picker("Battery Position", selection: $monitor.batteryOnLeft) {
+                    Text("Left").tag(true)
+                    Text("Right").tag(false)
+                }
+                .pickerStyle(.segmented)
+                .padding(.leading, 16)
                 Toggle("Percentage Inside Battery", isOn: $monitor.showsBatteryPercentage)
                     .padding(.leading, 16)
             }

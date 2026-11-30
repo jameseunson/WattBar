@@ -9,7 +9,7 @@ struct WattBarApp: App {
 }
 
 /// A native status button gives watts the system's menu bar foreground and
-/// lets its trailing battery image retain its own colors on any wallpaper.
+/// lets the battery image retain its own colors on any wallpaper.
 @MainActor
 final class StatusItemController: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let monitor = PowerMonitor()
@@ -24,7 +24,6 @@ final class StatusItemController: NSObject, NSApplicationDelegate, NSPopoverDele
         item.autosaveName = "Item-0"
         guard let button = item.button else { return }
         button.font = .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
-        button.imagePosition = .imageTrailing
         button.target = self
         button.action = #selector(togglePanel)
         popover.behavior = .transient
@@ -39,13 +38,17 @@ final class StatusItemController: NSObject, NSApplicationDelegate, NSPopoverDele
             let watts = monitor.menuBarText
             let percent = monitor.showsBatteryMeter ? monitor.batteryPercent : nil
             let digits = monitor.showsBatteryPercentage
+            let batteryOnLeft = monitor.batteryOnLeft
             button.title = watts
             if percent != drawnPercent || digits != drawnDigits {
                 button.image = percent.map { BatteryMeterImage.make(percent: $0, showsPercentage: digits) }
                 drawnPercent = percent
                 drawnDigits = digits
             }
-            let label = percent.map { "\(watts), battery \($0)%" } ?? watts
+            button.imagePosition = batteryOnLeft ? .imageLeft : .imageRight
+            let label = percent.map {
+                batteryOnLeft ? "battery \($0)%, \(watts)" : "\(watts), battery \($0)%"
+            } ?? watts
             button.setAccessibilityLabel("WattBar, \(label)")
             button.toolTip = label
         } onChange: { [weak self] in

@@ -17,6 +17,7 @@ final class PowerMonitor {
     private static let decimalsKey = "showsMenuBarDecimals"
     private static let chargingKey = "includesChargingPower"
     private static let meterKey = "showsBatteryMeter"
+    private static let batteryOnLeftKey = "batteryOnLeft"
     private static let percentageKey = "showsBatteryPercentage"
     static let intervalOptions: [TimeInterval] = [1, 5, 10, 30, 60]
 
@@ -67,6 +68,10 @@ final class PowerMonitor {
         didSet { UserDefaults.standard.set(showsBatteryPercentage, forKey: Self.percentageKey) }
     }
 
+    var batteryOnLeft: Bool {
+        didSet { UserDefaults.standard.set(batteryOnLeft, forKey: Self.batteryOnLeftKey) }
+    }
+
     /// Adds the battery's charge inflow to the headline and menu bar figure.
     /// History, average, and peak stay system power, so they don't jump
     /// whenever the charger kicks in.
@@ -108,6 +113,7 @@ final class PowerMonitor {
         updateInterval = Self.intervalOptions.contains(stored) ? stored : 1
         showsMenuBarDecimals = UserDefaults.standard.bool(forKey: Self.decimalsKey)
         showsBatteryMeter = UserDefaults.standard.bool(forKey: Self.meterKey)
+        batteryOnLeft = UserDefaults.standard.bool(forKey: Self.batteryOnLeftKey)
         showsBatteryPercentage = UserDefaults.standard.object(forKey: Self.percentageKey) as? Bool ?? true
         includesChargingPower = UserDefaults.standard.bool(forKey: Self.chargingKey)
         start()
