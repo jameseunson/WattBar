@@ -6,6 +6,9 @@ struct PowerPanelView: View {
     @Bindable var monitor: PowerMonitor
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchAtLoginError: String?
+    @State private var energyMode: EnergyMode?
+    @State private var significantApps: [String]?
+    @State private var didQueryApps = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
@@ -13,7 +16,7 @@ struct PowerPanelView: View {
         VStack(alignment: .leading, spacing: 12) {
             if monitor.isAvailable {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("System Power")
+                    Text(monitor.headlineIncludesCharging ? "System + Charging Power" : "System Power")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(monitor.statusText)
@@ -28,32 +31,59 @@ struct PowerPanelView: View {
                             .monospacedDigit()
                     }
                     thermalLine
+                    Text("Energy Mode: \(energyMode?.label ?? "Unavailable")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 if monitor.chartPoints.count > 1 {
                     sparkline
                 }
 
-                componentSection
-                appSection
-                readingSection("Power Source", readings: monitor.sources)
             } else {
                 Label("Power sensors unavailable on this Mac", systemImage: "bolt.slash")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
 
+            significantEnergySection
+            if monitor.isAvailable {
+                componentSection
+                appSection
+                readingSection("Power Source", readings: monitor.sources)
+            } else {
+                Text("Energy Mode: \(energyMode?.label ?? "Unavailable")").font(.caption)
+            }
+
             Divider()
 
             Picker("Update Every", selection: $monitor.updateInterval) {
                 ForEach(PowerMonitor.intervalOptions, id: \.self) { interval in
-                    Text(interval < 1
-                        ? String(format: "%.1fs", interval)
-                        : String(format: "%.0fs", interval))
-                    .tag(interval)
+                    Text(String(format: "%.0fs", interval))
+                        .tag(interval)
                 }
             }
             .font(.callout)
+
+            Toggle("Decimals in Menu Bar", isOn: $monitor.showsMenuBarDecimals)
+            Toggle("Show Battery Meter", isOn: $monitor.showsBatteryMeter)
+            if monitor.showsBatteryMeter {
+                VStack(alignment: .leading, spacing: 12) {
+                    Toggle("Compact View", isOn: $monitor.usesCompactView)
+                        .help("Show watts inside the colored battery meter.")
+                    if !monitor.usesCompactView {
+                        Picker("Battery Position", selection: $monitor.batteryOnLeft) {
+                            Text("Left").tag(true)
+                            Text("Right").tag(false)
+                        }
+                        .pickerStyle(.segmented)
+                        Toggle("Percentage Inside Battery", isOn: $monitor.showsBatteryPercentage)
+                    }
+                }
+                .padding(.leading, 16)
+            }
+            Toggle("Include Charging Power", isOn: $monitor.includesChargingPower)
+                .help("Adds the power flowing into the battery to the total, so it shows what the Mac is pulling rather than what it consumes.")
 
             launchAtLoginToggle
 
@@ -65,12 +95,42 @@ struct PowerPanelView: View {
         .padding(14)
         .frame(minWidth: 250, idealWidth: 280, alignment: .leading)
         .onAppear {
-            monitor.isPanelVisible = true
             // Resync: the login item can be changed in System Settings while
             // WattBar is running.
             launchAtLogin = LaunchAtLogin.isEnabled
         }
-        .onDisappear { monitor.isPanelVisible = false }
+        .task {
+            let source = NativeEnergyReport()
+            // The OS already maintains a rolling report. Query immediately
+            // on open and refresh while visible, not on every watt sample.
+            while !Task.isCancelled {
+                let mode = await source.mode()
+                guard !Task.isCancelled else { return }
+                energyMode = mode
+                let names = await source.apps()
+                guard !Task.isCancelled else { return }
+                significantApps = names
+                didQueryApps = true
+                do { try await Task.sleep(for: .seconds(10)) } catch { return }
+            }
+        }
+    }
+
+    private var significantEnergySection: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text("Apps Using Significant Energy")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let names = significantApps, !names.isEmpty {
+                ForEach(Array(names.enumerated()), id: \.offset) { _, name in
+                    Text(verbatim: name)
+                }
+            } else {
+                Text(significantApps != nil ? "No Apps Using Significant Energy" : didQueryApps ? "Unavailable" : "Checking…")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .font(.callout)
     }
 
     private var launchAtLoginToggle: some View {
@@ -155,8 +215,8 @@ struct PowerPanelView: View {
 
     private static let componentTotalHelp = """
     The rows below are averages over the update interval and add up to this \
-    number, which is why they can differ a little from the instantaneous \
-    figure at the top.
+    number, which is aligned to the energy counters' window and so can \
+    differ a little from the figure at the top.
 
     A dimmed total means the sensors briefly disagreed, so WattBar is showing \
     the last set of rows that added up, alongside the total they add up to.
