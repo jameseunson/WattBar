@@ -4,20 +4,26 @@
 
 # WattBar
 
-A macOS menu bar app that shows your Mac's live power draw in watts, no sudo required.
+Replace your MacBook’s built-in menu bar battery meter with one that also shows live power draw. The fill tells you how much charge is left; the number tells you how many watts your Mac is using. Click the meter to see the current Energy Mode, which apps macOS flags for significant energy use, and where the watts are going.
 
 WattBar exists mainly because iStat Menus can no longer read power sensors on M5-series Macs. It is inspired by iStat Menus and [mactop](https://github.com/context-labs/mactop), but lives in the menu bar instead of a terminal.
 
 <p align="center">
-  <img src="docs/screenshot.png" width="380" alt="WattBar in the menu bar showing 6.6 W, with the panel open: last-hour average and peak, thermal pressure, power history sparkline, per-component power (CPU, GPU, Neural Engine, Memory, Display, Media Engine, Fabric & I/O, Rest of System) with CPU/GPU temperatures, estimated per-app power, and adapter/battery draw">
+  <img src="docs/battery-layouts.png" width="450" alt="Three menu bar layouts at 82% charge and 7 watts: 7W inside the battery, 7W beside a battery showing 82%, and 7W on its own.">
 </p>
 
-## Features
+## Replace the built-in battery meter
 
-- **Optional battery meter**: enable **Show Battery Meter** for a green, amber (20% or less), or red (10% or less) charge gauge. **Compact View** shows watts inside the gauge instead of a percentage or separate watt label. With Compact View off, choose **Left** or **Right** (default) under **Battery Position** and optionally show **Percentage Inside Battery**. Macs without an internal battery show just watts.
-- **Apps Using Significant Energy** below the graph uses the recent macOS battery-menu report; the separate per-app watts are WattBar's estimates. **Energy Mode** shows Automatic, Low Power, or High Power for the current power source.
+1. Open WattBar, click the watt reading, and turn on **Show Battery Meter**.
+2. Choose **Compact View** for watts inside the battery. For a separate watt reading, leave Compact View off, pick **Left** or **Right** under **Battery Position**, and optionally turn on **Percentage Inside Battery**.
+3. Once you like the layout, hide Apple’s duplicate icon in **System Settings → Menu Bar → Battery**. On macOS 15, use **System Settings → Control Center → Battery → Show in Menu Bar** instead. You can turn Apple’s icon back on at any time.
 
-- **Live system power** in the menu bar (e.g. `22W`, or `22.5W` with decimals on), updating at a configurable interval (1s / 5s / 10s / 30s / 60s); optionally includes battery charging power in the total
+The gauge turns amber at 20% and red at 10%. Hover for the exact charge in Compact View. Prefer just watts? Leave **Show Battery Meter** off. Macs without an internal battery show watts alone.
+
+## What’s drawing power?
+
+- **Apps Using Significant Energy** below the graph comes from the recent macOS battery-menu report. The separate **Apps (Estimated)** section estimates watts per app. **Energy Mode** shows Automatic, Low Power, or High Power for the current power source.
+- **Live system power** in the menu bar (e.g. `22W`, or `22.5W` with decimals on). Pick a 1, 5, 10, 30, or 60 second update interval. WattBar samples power every second and shows the interval average. Turn on **Include Charging Power** to add watts flowing into the battery to the headline.
 - **Component breakdown**: CPU, GPU, Neural Engine, Memory, Display, Media Engine, and Fabric & I/O power, with CPU/GPU die temperatures, plus a "Rest of System" residual (display backlight, SSD, radios, conversion losses)
 - **Per-app power estimates**: the activity-driven share of system power (CPU, memory, fabric, and load-dependent overhead) distributed across apps by their share of machine-wide CPU time, including short-lived child processes like compilers, which roll up into their parent app. Apps plus "System & Other" add up to the system total.
 - **Last-hour history**: time-weighted average, peak, and a sparkline chart
@@ -32,6 +38,8 @@ Tools built on `powermetrics` need root. WattBar reads the same underlying data 
 | Data | Source |
 |---|---|
 | System / adapter / battery power | SMC keys (`PSTR`, `PDTR`, `PPBR`) via IOKit |
+| Battery charge / Energy Mode | IOKit power sources and the active power profile |
+| Apps Using Significant Energy | macOS `libsystemstats` battery-menu report; if the report is unavailable, the panel says so |
 | CPU / GPU / ANE / DRAM power | IOReport "Energy Model" energy counters |
 | CPU / GPU temperature | SMC `Tp*` / `Te*` / `Tg*` sensor keys |
 | Per-app attribution | `proc_pid_rusage` CPU time + child-reap counters, budgeted against the measured activity-driven power (CPU, memory, fabric, load-dependent overhead) |
@@ -40,7 +48,7 @@ Tools built on `powermetrics` need root. WattBar reads the same underlying data 
 
 - Apple Silicon Mac
 - macOS 15+
-- Xcode command line tools (use full Xcode if the selected toolchain lacks the SwiftUI macros)
+- Xcode tools are only needed to build from source (use full Xcode if the selected toolchain lacks the SwiftUI macros)
 
 ## Install
 
@@ -58,11 +66,12 @@ open WattBar.app
 The binary doubles as a command-line probe:
 
 ```sh
-.build/release/WattBar --probe         # one reading of every power/temp source
-.build/release/WattBar --apps          # per-app power estimate over 2 seconds
-.build/release/WattBar --components    # bucketed component breakdown, as shown in the panel
-.build/release/WattBar --dump          # every raw SMC power sensor
-.build/release/WattBar --login-status  # login item registration state
+bin=WattBar.app/Contents/MacOS/WattBar
+"$bin" --probe         # battery charge, Energy Mode, significant apps, and sensor readings
+"$bin" --apps          # per-app power estimate over 2 seconds
+"$bin" --components    # bucketed component breakdown, as shown in the panel
+"$bin" --dump          # every raw SMC power sensor
+"$bin" --login-status  # login item registration state
 ```
 
 ## Accuracy notes
@@ -70,7 +79,7 @@ The binary doubles as a command-line probe:
 - Per-app figures budget the **activity-driven share of system power**: CPU package, memory, and fabric power, plus the part of "Rest of System" above its idle floor (mostly power-conversion losses, which scale with load). The floor is estimated as a low percentile of the last hour of residuals.
 - Memory, fabric, and overhead are split by CPU-time share, a proxy for the actual per-app traffic.
 - GPU, Neural Engine, and Media Engine power has no per-app counter and stays in "System & Other", so GPU-heavy apps are underestimated.
-- "System & Other" is the remainder against the system total: the fixed baseline (backlight, SSD, radios), unattributable component power, and CPU time from privileged system processes (Spotlight, WindowServer, security daemons) that can't be read without root. Apps plus this row add up to the headline figure.
+- "System & Other" is the remainder against the system total: the fixed baseline (backlight, SSD, radios), unattributable component power, and CPU time from privileged system processes (Spotlight, WindowServer, security daemons) that can't be read without root. Apps plus this row account for system draw over the sampling interval; they exclude power going into the battery.
 - E-core and P-core seconds are weighted equally, so light background apps are slightly overestimated relative to heavy P-core work.
 
 ## Credits
